@@ -88,20 +88,28 @@ db.exec(`
 
 // Migration to ensure Foreign Key Constraints with CASCADE are applied to existing tables
 const tablesToMigrate = ['batches', 'students', 'routines', 'attendance', 'payments'];
+
+// We need to disable foreign keys during migration to recreate tables safely
+db.pragma('foreign_keys = OFF');
+
 for (const table of tablesToMigrate) {
   try {
+    // Check if table exists first
+    const tableExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table);
+    if (!tableExists) continue;
+
     const tableInfo = db.prepare(`PRAGMA foreign_key_list(${table})`).all() as any[];
     if (tableInfo.length > 0) {
       const hasCascade = tableInfo.some(fk => fk.on_delete === 'CASCADE');
       if (!hasCascade) {
         console.log(`Migrating table ${table} to add ON DELETE CASCADE...`);
-        const schema = db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='${table}'`).get() as any;
-        const createSql = schema.sql;
         
         db.transaction(() => {
+          // If a previous failed migration left an _old table, drop it
+          db.exec(`DROP TABLE IF EXISTS ${table}_old`);
           db.exec(`ALTER TABLE ${table} RENAME TO ${table}_old`);
+          
           // Re-create the table with the new schema (explicitly defined with CASCADE)
-          // We extract the base definition from the top db.exec or just use the ones we want
           if (table === 'batches') {
             db.exec(`CREATE TABLE batches (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, name TEXT, start_date TEXT, status TEXT, FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)`);
           } else if (table === 'students') {
@@ -114,10 +122,14 @@ for (const table of tablesToMigrate) {
             db.exec(`CREATE TABLE payments (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, student_id INTEGER, month TEXT, amount REAL, status TEXT, payment_date TEXT, FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE CASCADE)`);
           }
           
-          // Copy data
-          const columns = db.prepare(`PRAGMA table_info(${table}_old)`).all() as any[];
-          const colNames = columns.map(c => c.name).join(', ');
-          db.exec(`INSERT INTO ${table} (${colNames}) SELECT ${colNames} FROM ${table}_old`);
+          // Copy data - only columns that exist in the new table
+          const oldColumns = db.prepare(`PRAGMA table_info(${table}_old)`).all() as any[];
+          const newColumns = db.prepare(`PRAGMA table_info(${table})`).all() as any[];
+          const commonCols = oldColumns.filter(oc => newColumns.some(nc => nc.name === oc.name)).map(c => c.name).join(', ');
+          
+          if (commonCols) {
+            db.exec(`INSERT INTO ${table} (${commonCols}) SELECT ${commonCols} FROM ${table}_old`);
+          }
           db.exec(`DROP TABLE ${table}_old`);
         })();
       }
@@ -126,6 +138,8 @@ for (const table of tablesToMigrate) {
     console.error(`Migration error for ${table}:`, err);
   }
 }
+
+db.pragma('foreign_keys = ON');
 
 // Migrations: Add columns if missing (for existing databases)
 const columns = [

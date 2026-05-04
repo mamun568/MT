@@ -37,6 +37,7 @@ import { User, Batch, Student, Routine as TRoutine, Attendance, Payment, Dashboa
 
 const translations = {
   en: {
+    name: "STUDENT MANAGEMENT",
     dashboard: "Dashboard",
     batches: "Batches",
     students: "Students",
@@ -119,6 +120,7 @@ const translations = {
     no_students: "No students registered yet.",
   },
   bn: {
+    name: "স্টুডেন্ট ম্যানেজমেন্ট",
     dashboard: "ড্যাশবোর্ড",
     batches: "ব্যাচ সমূহ",
     students: "শিক্ষার্থী",
@@ -269,10 +271,12 @@ export default function App() {
       )}>
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#6A11CB] to-[#2575FC] flex items-center justify-center text-white shadow-md overflow-hidden ring-2 ring-indigo-500/20">
-            {user.logo_url ? <img src={user.logo_url} alt="Logo" className="w-full h-full object-cover" /> : <Layers size={20} />}
+            <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" onError={(e) => {
+              (e.target as any).src = 'https://i.ibb.co/vzrK4Vp/logo.png';
+            }} />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-lg font-black leading-tight tracking-tight">{user.coaching_name || 'Student Mgmt'}</h1>
+            <h1 className="text-lg font-black leading-tight tracking-tight truncate max-w-[150px]">{user.coaching_name || (user.language === 'bn' ? 'স্টুডেন্ট ম্যানেজমেন্ট' : 'Student Mgmt')}</h1>
             <span className="text-[10px] text-indigo-500 font-black uppercase tracking-widest">{activeTab === 'dashboard' ? t.home : t[activeTab as keyof typeof t]}</span>
           </div>
         </div>
@@ -290,11 +294,13 @@ export default function App() {
       >
         <div className="px-6 mb-8">
            <div className="flex items-center gap-3 mb-2">
-             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#6A11CB] to-[#2575FC] flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-indigo-500/10 overflow-hidden">
-               {user.logo_url ? <img src={user.logo_url} alt="Logo" className="w-full h-full object-cover" /> : <Layers size={24} />}
+             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#6A11CB] to-[#2575FC] flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-indigo-500/10 overflow-hidden">
+               <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" onError={(e) => {
+                 (e.target as any).src = 'https://i.ibb.co/vzrK4Vp/logo.png';
+               }} />
              </div>
              <div>
-                <h1 className={cn("text-lg font-black leading-tight uppercase", isDark ? "text-white" : "text-slate-800")}>{user.coaching_name || 'STUDENT'}</h1>
+                <h1 className={cn("text-lg font-black leading-tight uppercase", isDark ? "text-white" : "text-slate-800")}>{user.coaching_name || (user.language === 'bn' ? 'স্টুডেন্ট' : 'STUDENT')}</h1>
                 <p className="text-[10px] font-bold text-indigo-500 tracking-[0.2em]">{user.coaching_name ? (user.language === 'bn' ? 'সেন্টার' : 'CENTER') : (user.language === 'bn' ? 'ম্যানেজমেন্ট' : 'MANAGEMENT')}</p>
              </div>
            </div>
@@ -438,10 +444,12 @@ function Auth({ onLogin }: { onLogin: (u: User) => void }) {
         className="w-full max-w-md bg-white/20 backdrop-blur-xl border border-white/30 rounded-[2.5rem] p-8 md:p-12 shadow-2xl relative z-10"
       >
         <div className="text-center mb-10">
-          <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl border border-white/40 ring-4 ring-white/10">
-             <Layers className="text-white" size={40} />
+          <div className="w-24 h-24 bg-white/20 backdrop-blur-md rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl border border-white/40 ring-4 ring-white/10 overflow-hidden group">
+             <img src="/logo.png" alt="STUDENT MANAGEMENT" className="w-full h-full object-cover transition-transform group-hover:scale-110" onError={(e) => {
+               (e.target as any).src = 'https://i.ibb.co/vzrK4Vp/logo.png'; // Fallback if local logo missing
+             }} />
           </div>
-          <h2 className="text-4xl font-black text-white mb-2 tracking-tight">Welcome!</h2>
+          <h2 className="text-4xl font-black text-white mb-2 tracking-tight">STUDENT MANAGEMENT</h2>
           <p className="text-white/80 font-medium">Elevate your teaching management</p>
         </div>
 
